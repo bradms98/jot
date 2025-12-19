@@ -28,23 +28,27 @@ A single `jot` command that:
 
 **Scope:**
 - One-liner CLI mode with semicolon delimiter
+- Editor mode for multi-line input
 - Smart parsing to detect to-dos vs notes
 - Create/append to daily note files
 - Create/update basic master to-do list
-- Hardcoded vault path (`~/jot/`) for simplicity
+- Basic config file support (list_limit, vault_path)
+- `--list` flag to display top n to-dos
 
 **Features:**
 | Feature | Description |
 |---------|-------------|
 | One-liner input | `jot "[] task ; note text"` |
+| Editor mode | `jot` (no args) opens $EDITOR for multi-line input |
 | Smart parsing | Detect `todo`, `[]`, `need to`, etc. |
 | Daily notes | Create `daily/YYYY-MM-DD.md` with To-Dos and Notes sections |
 | Master list | Create `master-todos.md` with all incomplete items |
 | Date linking | `[[YYYY-MM-DD]]` links in master list |
+| `--list` flag | Display top n incomplete to-dos (default: 10) |
+| Basic config | `~/.config/jot/config.toml` with list_limit and vault_path |
 
 **Out of Scope for POC:**
-- Config file
-- Editor mode (no-args)
+- Full config file support (editor, delimiter, retention)
 - `--vault` and `--here` flags
 - Bidirectional sync
 - Recently completed section
@@ -54,13 +58,20 @@ A single `jot` command that:
 ```bash
 $ jot "[] pick up laundry ; server ip is 1.1.1.1"
 Added 1 to-do and 1 note to 2025-12-17
+
+$ jot --list
+1. [ ] Pick up laundry [[2025-12-17]]
+2. [ ] Call mom [[2025-12-16]]
 ```
 - Creates `~/jot/daily/2025-12-17.md` with correct sections
 - Creates/updates `~/jot/master-todos.md` with the to-do
+- `--list` displays incomplete to-dos with date links
+- Config file controls list_limit and vault_path
 
 **Deliverables:**
 - `src/parser.py` - Smart parsing logic
 - `src/file_manager.py` - Daily notes and master list I/O
+- `src/editor.py` - Editor mode integration
 - `src/cli.py` - CLI entry point
 - `jot` - Bash wrapper script
 
@@ -73,7 +84,6 @@ Added 1 to-do and 1 note to 2025-12-17
 **Scope:**
 - Everything from POC, plus:
 - Config file support (TOML)
-- Editor mode for multi-line input
 - Vault path customization via flags
 - Bidirectional sync for completions
 - Recently completed section with auto-purge
@@ -82,7 +92,6 @@ Added 1 to-do and 1 note to 2025-12-17
 | Feature | Description |
 |---------|-------------|
 | Config file | `~/.config/jot/config.toml` |
-| Editor mode | `jot` (no args) opens configured editor |
 | `--vault` flag | Override vault path for single run |
 | `--here` flag | Use current directory as vault |
 | `--sync` command | Sync completions from master to daily notes |
@@ -92,6 +101,7 @@ Added 1 to-do and 1 note to 2025-12-17
 **Config Options:**
 ```toml
 vault_path = "~/jot/"
+list_limit = 10
 editor = "$EDITOR"
 delimiter = ";"
 completed_retention_days = 30
@@ -99,7 +109,6 @@ completed_retention_days = 30
 
 **Success Criteria:**
 - Config file is read and applied
-- `jot` opens editor, parses saved content
 - `jot --vault /path "note"` writes to specified vault
 - `jot --here "note"` writes to current directory
 - `jot --sync` updates daily notes from master list edits
@@ -107,7 +116,6 @@ completed_retention_days = 30
 
 **Deliverables:**
 - `src/config.py` - Config file loading
-- `src/editor.py` - Editor integration
 - `src/sync.py` - Bidirectional sync logic
 - `config.example.toml` - Example config file
 
@@ -178,8 +186,6 @@ These are out of scope for v1.0 but documented for future consideration:
 
 **Daily Note (`daily/YYYY-MM-DD.md`):**
 ```markdown
-# YYYY-MM-DD
-
 ## To-Dos
 - [ ] Task from today
 
@@ -187,15 +193,17 @@ These are out of scope for v1.0 but documented for future consideration:
 - Note from today
 ```
 
+Note: Obsidian uses the filename as the H1 heading, so no H1 is needed in the file.
+
 **Master To-Do (`master-todos.md`):**
 ```markdown
-# Master To-Do List
-
 - [ ] Incomplete task [[YYYY-MM-DD]]
 
 ## Recently Completed
 - [x] Completed task [[YYYY-MM-DD]] (completed: YYYY-MM-DD)
 ```
+
+Note: Obsidian uses the filename as the H1 heading, so no H1 is needed in the file.
 
 ### Directory Structure
 
@@ -204,8 +212,6 @@ These are out of scope for v1.0 but documented for future consideration:
   daily/
     2025-12-17.md
   master-todos.md
-
-~/.config/jot/
   config.toml             # User configuration
 
 /Users/bradengberg/git/jot/   # Project source

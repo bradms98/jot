@@ -2,24 +2,63 @@
 
 import sys
 
-from .parser import parse_input
-from .file_manager import add_items
+from .parser import parse_input, parse_item
+from .file_manager import add_items, list_todos
+from .editor import open_editor_for_input, EditorError
+from .config import load_config
 
 
 def main() -> int:
     """Main entry point."""
-    # For POC: simple one-liner mode only
-    # Collect all arguments as the input text
+    # Check for --list flag
+    if len(sys.argv) >= 2 and sys.argv[1] == '--list':
+        config = load_config()
+        limit = config.list_limit
+
+        # Check if user provided custom limit
+        if len(sys.argv) >= 3:
+            try:
+                limit = int(sys.argv[2])
+            except ValueError:
+                print(f'Error: Invalid limit "{sys.argv[2]}". Must be a number.')
+                return 1
+
+        # Get todos from master list
+        todos = list_todos(limit=limit, vault_path=config.vault_path)
+
+        if not todos:
+            print('No incomplete to-dos found.')
+            return 0
+
+        # Print numbered list
+        for i, todo in enumerate(todos, start=1):
+            print(f'{i}. {todo}')
+
+        return 0
+
+    # If no arguments, open editor mode
     if len(sys.argv) < 2:
-        print('Usage: jot "<notes and todos separated by ;>"')
-        print('Example: jot "[] pick up laundry ; server ip is 1.1.1.1"')
-        return 1
+        try:
+            lines = open_editor_for_input()
+        except EditorError as e:
+            print(f'Error: {e}')
+            return 1
 
-    # Join all args (in case user didn't quote)
-    text = ' '.join(sys.argv[1:])
+        if not lines:
+            print('No items entered.')
+            return 0
 
-    # Parse input
-    items = parse_input(text, delimiter=';')
+        # Parse each line independently (no semicolon delimiter needed)
+        items = [parse_item(line) for line in lines]
+    else:
+        # Join all args (in case user didn't quote)
+        text = ' '.join(sys.argv[1:])
+
+        # Parse input with semicolon delimiter
+        items = parse_input(text, delimiter=';')
+
+    # Filter out empty items
+    items = [item for item in items if item.content]
 
     if not items:
         print('No items to add.')

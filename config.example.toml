@@ -1,0 +1,13 @@
+# Example configuration file for jot
+# Copy this file to ~/jot/config.toml to customize settings
+
+# Number of todos to show with --list flag (default: 10)
+list_limit = 10
+
+# Path to jot vault (default: ~/jot)
+vault_path = "~/jot/"
+
+# Note: Additional settings will be added in MVP:
+# editor = "$EDITOR"
+# delimiter = ";"
+# completed_retention_days = 30

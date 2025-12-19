@@ -57,7 +57,7 @@ def read_daily_note(path: Path) -> tuple[list[str], list[str]]:
 
 def write_daily_note(path: Path, note_date: date, todos: list[str], notes: list[str]) -> None:
     """Write daily note file with todos and notes sections."""
-    lines = [f'# {note_date.isoformat()}', '']
+    lines = []
 
     if todos:
         lines.append('## To-Dos')
@@ -109,7 +109,7 @@ def write_master_todos(path: Path, todos: list[tuple[str, str, bool]]) -> None:
         path: Path to master-todos.md
         todos: List of (todo_text, date_str, is_completed)
     """
-    lines = ['# Master To-Do List', '']
+    lines = []
 
     # Separate incomplete and completed
     incomplete = [(t, d, c) for t, d, c in todos if not c]
@@ -126,6 +126,36 @@ def write_master_todos(path: Path, todos: list[tuple[str, str, bool]]) -> None:
 
     lines.append('')
     path.write_text('\n'.join(lines))
+
+
+def list_todos(limit: int = 10, vault_path: Path | None = None) -> list[str]:
+    """Return top n incomplete todos from master-todos.md.
+
+    Args:
+        limit: Maximum number of todos to return
+        vault_path: Optional vault path override
+
+    Returns:
+        List of todo strings in format "[ ] Text [[date]]"
+    """
+    if vault_path is None:
+        vault_path = get_vault_path()
+
+    master_path = get_master_todo_path(vault_path)
+
+    if not master_path.exists():
+        return []
+
+    # Read master todos and filter for incomplete ones
+    all_todos = read_master_todos(master_path)
+    incomplete = [(text, date_str) for text, date_str, is_completed in all_todos if not is_completed]
+
+    # Return first 'limit' items formatted
+    result = []
+    for text, date_str in incomplete[:limit]:
+        result.append(f'[ ] {text} [[{date_str}]]')
+
+    return result
 
 
 def add_items(items: list[ParsedItem], vault_path: Path | None = None) -> tuple[int, int]:
