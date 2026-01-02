@@ -7,9 +7,41 @@ from .file_manager import add_items, list_todos
 from .editor import open_editor_for_input, EditorError
 from .config import load_config
 
+HELP_TEXT = """\
+j - Quick note and to-do capture for Obsidian
+
+Usage:
+  j                         Open editor for multi-line input
+  j <text>                  Add note or to-do
+  j --list [n]              Show top n incomplete to-dos (default: 10)
+  j --help, -h              Show this help message
+
+Syntax:
+  j + pick up laundry       To-do (+ prefix)
+  j todo call mom           To-do (todo keyword)
+  j need to fix bug         To-do (need to phrase)
+  j server ip is 1.1.1.1    Note (no to-do markers)
+
+Multiple items (use semicolon delimiter):
+  j "+ task one ; note text ; todo task two"
+
+Editor mode:
+  Running j with no arguments opens $EDITOR for multi-line input.
+  Each line is parsed independently. Lines starting with # are ignored.
+
+Config: ~/jot/config.toml (optional)
+  list_limit = 10           Number of to-dos shown by --list
+  vault_path = "~/jot/"     Location of vault
+"""
+
 
 def main() -> int:
     """Main entry point."""
+    # Check for --help/-h flag
+    if len(sys.argv) >= 2 and sys.argv[1] in ('--help', '-h'):
+        print(HELP_TEXT, end='')
+        return 0
+
     # Check for --list flag
     if len(sys.argv) >= 2 and sys.argv[1] == '--list':
         config = load_config()
