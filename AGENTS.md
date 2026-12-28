@@ -1,4 +1,4 @@
-# CLAUDE.md - j
+# AGENTS.md - j
 
 Quick note and to-do capture CLI for Obsidian.
 
